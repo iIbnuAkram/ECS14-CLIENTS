@@ -1,0 +1,24 @@
+name: Build Electron (Windows)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['electron/**']
+jobs:
+  win:
+    runs-on: windows-latest
+    permissions: { contents: write }
+    defaults: { run: { working-directory: electron } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with: { name: ECS14-Setup, path: electron/dist/ECS14-Setup-*.exe }
+      - name: Publish to release "electron"
+        shell: bash
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |
+          gh release view electron >/dev/null 2>&1 || gh release create electron --title "ECS14 Desktop" --notes "Windows installer"
+          gh release upload electron dist/ECS14-Setup-*.exe --clobber
