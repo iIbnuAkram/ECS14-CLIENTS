@@ -12,7 +12,7 @@ const SVG = {
 
 const CSS = `
 html.ecs-desktop{--wch:40px}
-html.ecs-s{--wch:36px}
+html.ecs-s{--wch:30px}
 html.ecs-bar{--wch:32px;padding-top:32px;box-sizing:border-box}
 html.ecs-game{--wch:30px}
 #ecs-wc{position:fixed;top:0;right:0;height:var(--wch);display:flex;z-index:2147483647;-webkit-app-region:no-drag;user-select:none;-webkit-user-select:none}
@@ -27,6 +27,8 @@ html.ecs-game #ecs-wc:hover{opacity:1}
 html.ecs-h .header-2014{-webkit-app-region:drag;padding-right:138px;box-sizing:border-box}
 html.ecs-h .header-2014 a,html.ecs-h .header-2014 input,html.ecs-h .header-2014 .logo,html.ecs-h .header-2014 .header-links>div,html.ecs-h .header-2014 .right>div,html.ecs-h .header-2014 .flyout-container{-webkit-app-region:no-drag}
 html.ecs-h .header-2014 .search{width:clamp(120px,calc(100vw - 1000px),300px)}
+#ecs-drag{position:fixed;left:0;top:0;right:0;height:30px;z-index:10000;-webkit-app-region:drag;background:rgba(0,0,0,.2);border-bottom:1px solid rgba(255,255,255,.14);user-select:none;-webkit-user-select:none}
+html.ecs-desktop .download-now,html.ecs-desktop #download-now-button{display:none!important}
 html.ecs-s .site-header{-webkit-app-region:drag;padding-right:138px;box-sizing:border-box}
 html.ecs-s .site-header a,html.ecs-s .site-header input,html.ecs-s .site-header iframe,html.ecs-s #header-login-container,html.ecs-s #iFrameLogin{-webkit-app-region:no-drag}
 #ecs-bar{position:fixed;left:0;top:0;right:0;height:32px;background:#2D528F;-webkit-app-region:drag;z-index:2147483646;display:flex;align-items:center;padding-left:14px;color:#fff;font:600 13px 'Segoe UI',Arial,sans-serif;user-select:none;-webkit-user-select:none}
@@ -43,6 +45,10 @@ function boot() {
   const st = document.createElement('style'); st.id = 'ecs-wc-css'; st.textContent = CSS;
   (document.head || root).appendChild(st);
 
+  if (hasS && !hasH) { // login / sign up: draggable strip behind the window buttons
+    const d = document.createElement('div'); d.id = 'ecs-drag';
+    document.body.insertBefore(d, document.body.firstChild);
+  }
   if (!hasH && !hasS && !isGame) {
     const bar = document.createElement('div'); bar.id = 'ecs-bar'; bar.textContent = 'ECS:14';
     document.body.appendChild(bar);

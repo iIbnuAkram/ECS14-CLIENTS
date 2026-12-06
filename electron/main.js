@@ -19,13 +19,18 @@ function create() {
   win.on('maximize', () => win.webContents.send('ecs:max', true));
   win.on('unmaximize', () => win.webContents.send('ecs:max', false));
   Menu.setApplicationMenu(null);
+  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' ECS14Desktop/' + app.getVersion());
+  // the download page makes no sense inside the desktop client -> bounce to /home
+  const isDownload = (u) => { try { const p = new URL(u); return p.hostname === HOST && /^\/download(\.html)?\/?$/i.test(p.pathname); } catch { return false; } };
+  win.webContents.session.webRequest.onBeforeRequest({ urls: ['*://' + HOST + '/*'] }, (d, cb) =>
+    cb(d.resourceType === 'mainFrame' && isDownload(d.url) ? { redirectURL: SITE + 'home.html' } : {}));
   win.loadURL(SITE);
   const external = (u) => { try { return new URL(u).hostname !== HOST && !new URL(u).hostname.endsWith('.' + HOST); } catch { return true; } };
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (external(url)) { shell.openExternal(url); return { action: 'deny' }; }
     return { action: 'allow' };
   });
-  win.webContents.on('will-navigate', (e, url) => { if (external(url)) { e.preventDefault(); shell.openExternal(url); } });
+  win.webContents.on('will-navigate', (e, url) => { if (isDownload(url)) { e.preventDefault(); win.loadURL(SITE + 'home.html'); return; } if (external(url)) { e.preventDefault(); shell.openExternal(url); } });
   win.webContents.on('did-fail-load', (_e, code, desc, url, isMain) => {
     if (isMain && code !== -3) win.loadURL('data:text/html,' + encodeURIComponent(
       '<body style="font-family:sans-serif;text-align:center;padding-top:20vh"><h2>Cannot reach ECS:14</h2><p>' + desc + '</p><p>Press F5 to retry.</p></body>'));
