@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
 const path = require('path');
 
 const SITE = 'https://ecs14.de5.net/';
@@ -9,11 +9,15 @@ if (!app.requestSingleInstanceLock()) app.quit();
 let win;
 function create() {
   win = new BrowserWindow({
-    width: 1280, height: 800, minWidth: 800, minHeight: 600,
+    width: 1280, height: 800, minWidth: 1100, minHeight: 600,
     title: 'ECS:14', backgroundColor: '#ffffff', autoHideMenuBar: true,
+    frame: false, show: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') }
   });
+  win.once('ready-to-show', () => win.show());
+  win.on('maximize', () => win.webContents.send('ecs:max', true));
+  win.on('unmaximize', () => win.webContents.send('ecs:max', false));
   Menu.setApplicationMenu(null);
   win.loadURL(SITE);
   const external = (u) => { try { return new URL(u).hostname !== HOST && !new URL(u).hostname.endsWith('.' + HOST); } catch { return true; } };
@@ -26,8 +30,22 @@ function create() {
     if (isMain && code !== -3) win.loadURL('data:text/html,' + encodeURIComponent(
       '<body style="font-family:sans-serif;text-align:center;padding-top:20vh"><h2>Cannot reach ECS:14</h2><p>' + desc + '</p><p>Press F5 to retry.</p></body>'));
   });
-  win.webContents.on('before-input-event', (_e, i) => { if (i.key === 'F5' && i.type === 'keyDown') win.loadURL(SITE); });
+  win.webContents.on('before-input-event', (_e, i) => {
+    if (i.type !== 'keyDown') return;
+    if (i.key === 'F5') win.loadURL(SITE);
+    else if (i.key === 'F11') win.setFullScreen(!win.isFullScreen());
+  });
 }
+// window buttons come from the page (preload.js); only our own pages may drive them
+const trusted = (e) => { try { const u = new URL(e.senderFrame.url); return u.hostname === HOST || u.protocol === 'data:'; } catch { return false; } };
+ipcMain.on('ecs:win', (e, a) => {
+  if (!trusted(e)) return;
+  const w = BrowserWindow.fromWebContents(e.sender); if (!w) return;
+  if (a === 'min') w.minimize();
+  else if (a === 'max') { if (w.isMaximized()) w.unmaximize(); else w.maximize(); }
+  else if (a === 'close') w.close();
+});
+ipcMain.handle('ecs:maxed', (e) => { const w = BrowserWindow.fromWebContents(e.sender); return !!(w && w.isMaximized()); });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(create);
 app.on('window-all-closed', () => app.quit());

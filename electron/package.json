@@ -1,7 +1,7 @@
 {
   "name": "ecs14-client",
   "productName": "ECS14",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "ECS:14 desktop app",
   "main": "main.js",
   "author": "Studio AEN",
@@ -12,7 +12,7 @@
     "appId": "net.ecs14.desktop",
     "productName": "ECS14",
     "directories": { "output": "dist" },
-    "files": ["main.js", "package.json"],
+    "files": ["main.js", "preload.js", "package.json"],
     "win": { "target": "nsis", "icon": "build/icon.ico", "artifactName": "ECS14-Setup-${version}.${ext}" },
     "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "runAfterFinish": true }
   }
