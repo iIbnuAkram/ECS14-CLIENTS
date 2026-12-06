@@ -32,6 +32,10 @@ html.ecs-desktop .download-now,html.ecs-desktop #download-now-button{display:non
 html.ecs-s .site-header{-webkit-app-region:drag;padding-right:138px;box-sizing:border-box}
 html.ecs-s .site-header a,html.ecs-s .site-header input,html.ecs-s .site-header iframe,html.ecs-s #header-login-container,html.ecs-s #iFrameLogin{-webkit-app-region:no-drag}
 #ecs-bar{position:fixed;left:0;top:0;right:0;height:32px;background:#2D528F;-webkit-app-region:drag;z-index:2147483646;display:flex;align-items:center;padding-left:14px;color:#fff;font:600 13px 'Segoe UI',Arial,sans-serif;user-select:none;-webkit-user-select:none}
+/* full screen: all window chrome (buttons, title bar, drag strip) goes away; the site's own navbar stays */
+html.ecs-fs #ecs-wc,html.ecs-fs #ecs-bar,html.ecs-fs #ecs-drag{display:none!important}
+html.ecs-fs.ecs-bar{padding-top:0}
+html.ecs-fs .header-2014,html.ecs-fs .site-header{-webkit-app-region:no-drag;padding-right:0}
 `;
 
 function boot() {
@@ -39,7 +43,7 @@ function boot() {
   if (!root || document.getElementById('ecs-wc')) return;
   const hasH = !!document.querySelector('.header-2014');
   const hasS = !!document.querySelector('.site-header');
-  const isGame = /\/game\.html$/i.test(location.pathname);
+  const isGame = /\/game(\.html)?\/?$/i.test(location.pathname); // Cloudflare serves /game.html as /game
   root.classList.add('ecs-desktop', hasH ? 'ecs-h' : hasS ? 'ecs-s' : isGame ? 'ecs-game' : 'ecs-bar');
 
   const st = document.createElement('style'); st.id = 'ecs-wc-css'; st.textContent = CSS;
@@ -68,6 +72,12 @@ function boot() {
   const setMax = (m) => { bMax.innerHTML = m ? SVG.res : SVG.max; bMax.title = m ? 'Restore Down' : 'Maximize'; };
   ipcRenderer.on('ecs:max', (_e, m) => setMax(!!m));
   ipcRenderer.invoke('ecs:maxed').then(setMax).catch(() => {});
+
+  let ipcFs = false;
+  const syncFs = () => root.classList.toggle('ecs-fs', ipcFs || !!document.fullscreenElement);
+  ipcRenderer.on('ecs:fs', (_e, f) => { ipcFs = !!f; syncFs(); });
+  document.addEventListener('fullscreenchange', syncFs);
+  ipcRenderer.invoke('ecs:fsq').then((f) => { ipcFs = !!f; syncFs(); }).catch(() => {});
 }
 
 if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', boot);
