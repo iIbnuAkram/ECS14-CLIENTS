@@ -11,13 +11,12 @@ function create() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 1100, minHeight: 600,
     title: 'ECS:14', backgroundColor: '#ffffff', autoHideMenuBar: true,
-    frame: false, show: false,
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#2d528f', symbolColor: '#ffffff', height: 40 }, // native Windows buttons
+    show: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') }
   });
   win.once('ready-to-show', () => win.show());
-  win.on('maximize', () => win.webContents.send('ecs:max', true));
-  win.on('unmaximize', () => win.webContents.send('ecs:max', false));
   for (const [ev, v] of [['enter-full-screen', true], ['leave-full-screen', false], ['enter-html-full-screen', true], ['leave-html-full-screen', false]])
     win.on(ev, () => win.webContents.send('ecs:fs', win.isFullScreen() || v && ev.includes('html')));
   Menu.setApplicationMenu(null);
@@ -43,17 +42,15 @@ function create() {
     else if (i.key === 'F11') win.setFullScreen(!win.isFullScreen());
   });
 }
-// window buttons come from the page (preload.js); only our own pages may drive them
+// pages may only tweak the colour behind the native window buttons
 const trusted = (e) => { try { const u = new URL(e.senderFrame.url); return u.hostname === HOST || u.protocol === 'data:'; } catch { return false; } };
-ipcMain.on('ecs:win', (e, a) => {
-  if (!trusted(e)) return;
+ipcMain.on('ecs:tb', (e, o) => {
+  if (!trusted(e) || process.platform === 'darwin') return;
   const w = BrowserWindow.fromWebContents(e.sender); if (!w) return;
-  if (a === 'min') w.minimize();
-  else if (a === 'max') { if (w.isMaximized()) w.unmaximize(); else w.maximize(); }
-  else if (a === 'close') w.close();
+  const color = o && /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : '#2d528f';
+  try { w.setTitleBarOverlay({ color, symbolColor: '#ffffff', height: 40 }); } catch {}
 });
 ipcMain.handle('ecs:fsq', (e) => { const w = BrowserWindow.fromWebContents(e.sender); return !!(w && w.isFullScreen()); });
-ipcMain.handle('ecs:maxed', (e) => { const w = BrowserWindow.fromWebContents(e.sender); return !!(w && w.isMaximized()); });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(create);
 app.on('window-all-closed', () => app.quit());
