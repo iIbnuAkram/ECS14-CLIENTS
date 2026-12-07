@@ -75,11 +75,14 @@ function boot() {
   let ipcFs = false;
   const syncFs = () => {
     const was = root.classList.contains('ecs-fs');
-    root.classList.toggle('ecs-fs', ipcFs || !!document.fullscreenElement);
+    // window events from main.js can be missed, so also look at the real size: a full screen window is as big as the screen
+    const full = ipcFs || !!document.fullscreenElement || (outerWidth >= screen.width - 1 && outerHeight >= screen.height - 1);
+    root.classList.toggle('ecs-fs', full);
     if (isGame && was !== root.classList.contains('ecs-fs')) window.dispatchEvent(new Event('resize')); // game re-measures: 40px shorter outside full screen
   };
   ipcRenderer.on('ecs:fs', (_e, f) => { ipcFs = !!f; syncFs(); });
   document.addEventListener('fullscreenchange', syncFs);
+  window.addEventListener('resize', syncFs);
   ipcRenderer.invoke('ecs:fsq').then((f) => { ipcFs = !!f; syncFs(); }).catch(() => {});
 }
 

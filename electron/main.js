@@ -18,7 +18,7 @@ function create() {
   });
   win.once('ready-to-show', () => win.show());
   for (const [ev, v] of [['enter-full-screen', true], ['leave-full-screen', false], ['enter-html-full-screen', true], ['leave-html-full-screen', false]])
-    win.on(ev, () => win.webContents.send('ecs:fs', win.isFullScreen() || v && ev.includes('html')));
+    win.on(ev, () => win.webContents.send('ecs:fs', ev === 'leave-full-screen' ? false : v || win.isFullScreen())); // do not rely on isFullScreen() during the event itself
   Menu.setApplicationMenu(null);
   win.webContents.setUserAgent(win.webContents.getUserAgent() + ' ECS14Desktop/' + app.getVersion());
   // the download page makes no sense inside the desktop client -> bounce to /home
