@@ -48,7 +48,8 @@ ipcMain.on('ecs:tb', (e, o) => {
   if (!trusted(e) || process.platform === 'darwin') return;
   const w = BrowserWindow.fromWebContents(e.sender); if (!w) return;
   const color = o && /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : '#2d528f';
-  try { w.setTitleBarOverlay({ color, symbolColor: '#ffffff', height: 40 }); } catch {}
+  const height = o && Number.isInteger(o.height) ? Math.max(1, Math.min(40, o.height)) : 40;
+  try { w.setTitleBarOverlay({ color, symbolColor: '#ffffff', height }); } catch {}
 });
 ipcMain.handle('ecs:fsq', (e) => { const w = BrowserWindow.fromWebContents(e.sender); return !!(w && w.isFullScreen()); });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });

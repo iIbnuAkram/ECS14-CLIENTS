@@ -18,8 +18,9 @@ html.ecs-s .site-header a,html.ecs-s .site-header input,html.ecs-s .site-header 
 /* title bar for pages without a navbar (game): same height and logo as the website navbar */
 #ecs-bar{position:fixed;left:0;top:0;right:0;height:40px;background:#2D528F;-webkit-app-region:drag;z-index:2147483646;display:flex;align-items:center;padding-right:138px;box-sizing:border-box;user-select:none;-webkit-user-select:none}
 #ecs-bar i{display:block;width:130px;height:30px;margin:0 10px 0 17px;background:url("/branding/logo.png") no-repeat left center;background-size:contain}
-/* game: the page lives below the title bar instead of under it (game.html sizes itself from innerHeight) */
-html.ecs-game:not(.ecs-fs) body{position:fixed;top:40px;left:0;right:0;bottom:0;height:auto;overflow:hidden;transform:translateZ(0)}
+/* game: the title bar auto-hides and slides over the game when the mouse touches the top edge (no layout shift) */
+html.ecs-game #ecs-bar{transform:translateY(-100%);transition:transform .15s ease}
+html.ecs-game.ecs-show #ecs-bar{transform:none}
 /* full screen: no title bar, no window buttons; the site's own navbar stays */
 html.ecs-fs #ecs-bar,html.ecs-fs #ecs-drag{display:none!important}
 html.ecs-fs.ecs-bar{padding-top:0}
@@ -54,7 +55,20 @@ function boot() {
 
   // native window buttons take the colour of whatever sits behind them
   const behind = header || siteHeader;
-  ipcRenderer.send('ecs:tb', { color: behind ? hex(getComputedStyle(behind).backgroundColor) : '#2d528f' });
+  const color = behind ? hex(getComputedStyle(behind).backgroundColor) : '#2d528f';
+  const tb = (h) => ipcRenderer.send('ecs:tb', { color, height: h });
+  tb(isGame ? 1 : 40); // on the game page the native buttons collapse together with the bar
+
+  if (isGame) {
+    let shown = false, timer = 0;
+    const show = (v) => { if (v === shown) return; shown = v; root.classList.toggle('ecs-show', v); tb(v ? 40 : 1); };
+    const hideSoon = () => { clearTimeout(timer); timer = setTimeout(() => show(false), 600); };
+    document.addEventListener('mousemove', (e) => {
+      if (e.clientY <= 3) { clearTimeout(timer); show(true); }
+      else if (shown) { if (e.clientY <= 44) clearTimeout(timer); else hideSoon(); }
+    }, true);
+    document.addEventListener('mouseleave', () => { if (shown) hideSoon(); });
+  }
 
   let ipcFs = false;
   const syncFs = () => root.classList.toggle('ecs-fs', ipcFs || !!document.fullscreenElement);
